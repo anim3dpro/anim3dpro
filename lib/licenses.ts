@@ -9,34 +9,50 @@ function generateLicenseKey(): string {
   return `A3D-${segment()}-${segment()}-${segment()}`
 }
 
-export async function createLicense({
-  email,
-  type,
-  product_id,
-  stripe_subscription_id,
-}: {
+type LicensePurchase = {
   email: string
   type: 'lifetime' | 'subscription'
   product_id: string
   stripe_subscription_id?: string
-}) {
-  const key = generateLicenseKey()
+}
 
+function licenseRow({
+  email,
+  type,
+  product_id,
+  stripe_subscription_id,
+}: LicensePurchase) {
+  return {
+    key: generateLicenseKey(),
+    email,
+    type,
+    status: 'active',
+    product_id,
+    stripe_subscription_id: stripe_subscription_id ?? null,
+    expires_at: null,
+  }
+}
+
+export async function createLicense(purchase: LicensePurchase) {
   const { data, error } = await supabaseAdmin
     .from('licenses')
-    .insert([
-      {
-        key,
-        email,
-        type,
-        status: 'active',
-        product_id,
-        stripe_subscription_id: stripe_subscription_id ?? null,
-        expires_at: null,
-      },
-    ])
+    .insert(licenseRow(purchase))
     .select()
     .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function createCheckoutLicense(checkoutId: string, purchase: LicensePurchase) {
+  const { data, error } = await supabaseAdmin
+    .from('licenses')
+    .upsert(
+      { ...licenseRow(purchase), stripe_checkout_session_id: checkoutId },
+      { onConflict: 'stripe_checkout_session_id', ignoreDuplicates: true },
+    )
+    .select('key')
+    .maybeSingle()
 
   if (error) throw error
   return data
