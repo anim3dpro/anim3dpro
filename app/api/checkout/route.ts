@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 
@@ -13,6 +14,7 @@ export async function POST(req: NextRequest) {
   const isSubscription = priceId === process.env.STRIPE_PRICE_SUBSCRIPTION
 
   const session = await stripe.checkout.sessions.create({
+    client_reference_id: randomUUID(),
     payment_method_types: ['card'],
     line_items: [{ price: priceId, quantity: 1 }],
     mode: isSubscription ? 'subscription' : 'payment',
