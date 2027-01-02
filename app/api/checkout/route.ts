@@ -12,14 +12,18 @@ export async function POST(req: NextRequest) {
   }
 
   const isSubscription = priceId === process.env.STRIPE_PRICE_SUBSCRIPTION
+  const productionHost = process.env.VERCEL_ENV === 'production'
+    ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+    : undefined
+  const siteUrl = productionHost ? `https://${productionHost}` : process.env.NEXT_PUBLIC_SITE_URL
 
   const session = await stripe.checkout.sessions.create({
     client_reference_id: randomUUID(),
     payment_method_types: ['card'],
     line_items: [{ price: priceId, quantity: 1 }],
     mode: isSubscription ? 'subscription' : 'payment',
-    success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/`,
+    success_url: `${siteUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${siteUrl}/`,
     metadata: { product_id: productId },
   })
 
