@@ -1,5 +1,11 @@
 'use client'
 import { useState } from 'react'
+import { lifetimePrice } from '@/lib/lifetime-price'
+
+const lifetimePriceLabel = new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: lifetimePrice.currency,
+}).format(lifetimePrice.amountInCents / 100)
 
 export default function Home() {
   const [loading, setLoading] = useState<string | null>(null)
@@ -26,11 +32,11 @@ export default function Home() {
         <div className="bg-gray-900 rounded-2xl p-8 flex flex-col">
           <h2 className="text-2xl font-bold mb-2">Lifetime</h2>
           <p className="text-gray-400 mb-4">Accès à vie à la version actuelle</p>
-          <p className="text-4xl font-bold mb-8">15€</p>
+          <p className="text-4xl font-bold mb-8">{lifetimePriceLabel}</p>
           <button
             onClick={() => handleCheckout(
               process.env.NEXT_PUBLIC_STRIPE_PRICE_LIFETIME!,
-              'maya-rig-v1'
+              lifetimePrice.productId
             )}
             disabled={loading !== null}
             className="mt-auto bg-white text-black font-bold py-3 rounded-xl hover:bg-gray-200 transition"
